@@ -26,6 +26,33 @@ test("parseMicroblog parses dates, uuids, and folded post bodies", () => {
     assert.equal(posts[1].post, "Second post.");
 });
 
+test("parseMicroblog parses inline double-quoted posts with unicode escapes", () => {
+    const posts = parseMicroblog(
+        [
+            "- date: 2025-12-11",
+            "  uuid: 44529cc5-7bcf-4231-bade-eab242736228",
+            "  post: \"A fuel indicator (\\u26FD) post.\"",
+        ].join("\n"),
+    );
+
+    assert.equal(posts.length, 1);
+    assert.equal(posts[0].post, "A fuel indicator (\u26FD) post.");
+});
+
+test("parseMicroblog throws on an invalid entry", () => {
+    assert.throws(
+        () =>
+            parseMicroblog(
+                [
+                    "- date: 2026-10-08",
+                    "  uuid: b1a5e595-0da1-4acd-acf9-e3d773db8db2",
+                    "  post: 42",
+                ].join("\n"),
+            ),
+        /Invalid microblog entry/,
+    );
+});
+
 test("parseMicroblog throws on a post without a uuid", () => {
     assert.throws(
         () =>
