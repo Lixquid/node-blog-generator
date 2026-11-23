@@ -19,6 +19,8 @@ const microblogPath = join(
 /** A single microblog post. */
 export interface MicroblogPost {
     date: ISODate;
+    /** A UUID uniquely identifying the post. */
+    uuid: string;
     /** The raw Markdown contents of the post. */
     post: string;
 }
@@ -27,8 +29,8 @@ export interface MicroblogPost {
  * Parses the contents of `microblog.yml`.
  *
  * A tiny parser for the specific structure of the file: a list of entries,
- * each with a `date` and a folded-block `post` string. Using a dedicated
- * parser avoids a YAML dependency for this one file.
+ * each with a `date`, a `uuid`, and a folded-block `post` string. Using a
+ * dedicated parser avoids a YAML dependency for this one file.
  *
  * @param contents The raw contents of the `microblog.yml` file.
  * @returns The parsed posts, in the order they appear in the file.
@@ -38,6 +40,7 @@ export function parseMicroblog(contents: string): MicroblogPost[] {
     const lines = contents.split(/\r?\n/);
 
     let date: ISODate | undefined;
+    let uuid: string | undefined;
     let postLines: string[] | undefined;
 
     for (const line of lines) {
@@ -45,7 +48,15 @@ export function parseMicroblog(contents: string): MicroblogPost[] {
         if (entryMatch) {
             flush();
             date = entryMatch[1] as ISODate;
+            uuid = undefined;
             postLines = undefined;
+            continue;
+        }
+
+        // The `uuid:` line, following the `date:` line.
+        const uuidMatch = /^ {2}uuid: (.+)$/.exec(line);
+        if (uuidMatch) {
+            uuid = uuidMatch[1].trim();
             continue;
         }
 
@@ -67,7 +78,12 @@ export function parseMicroblog(contents: string): MicroblogPost[] {
 
     function flush(): void {
         if (date && postLines) {
-            posts.push({ date, post: foldBlockScalar(postLines) });
+            if (!uuid) {
+                throw new Error(
+                    `Microblog post dated ${date} is missing a uuid.`,
+                );
+            }
+            posts.push({ date, uuid, post: foldBlockScalar(postLines) });
         }
     }
 

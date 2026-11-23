@@ -1,0 +1,41 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import { parseMicroblog } from "../microblog.ts";
+
+test("parseMicroblog parses dates, uuids, and folded post bodies", () => {
+    const posts = parseMicroblog(
+        [
+            "- date: 2026-10-08",
+            "  uuid: b1a5e595-0da1-4acd-acf9-e3d773db8db2",
+            "  post: >",
+            "      First post, continued",
+            "      onto another line.",
+            "- date: 2026-10-17",
+            "  uuid: d0a248fd-7ad2-4f55-b5db-5ecdbd27ab6a",
+            "  post: >",
+            "      Second post.",
+        ].join("\n"),
+    );
+
+    assert.equal(posts.length, 2);
+    assert.equal(posts[0].date, "2026-10-08");
+    assert.equal(posts[0].uuid, "b1a5e595-0da1-4acd-acf9-e3d773db8db2");
+    assert.equal(posts[0].post, "First post, continued onto another line.");
+    assert.equal(posts[1].date, "2026-10-17");
+    assert.equal(posts[1].uuid, "d0a248fd-7ad2-4f55-b5db-5ecdbd27ab6a");
+    assert.equal(posts[1].post, "Second post.");
+});
+
+test("parseMicroblog throws on a post without a uuid", () => {
+    assert.throws(
+        () =>
+            parseMicroblog(
+                [
+                    "- date: 2026-10-08",
+                    "  post: >",
+                    "      A post without a uuid.",
+                ].join("\n"),
+            ),
+        /missing a uuid/,
+    );
+});

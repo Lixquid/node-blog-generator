@@ -17,7 +17,14 @@ import {
     type TagPageContext,
     type Templates,
 } from "./render.ts";
-import { renderRss, siteUrl, authorUrl, type RssPost } from "./rss.ts";
+import {
+    renderMicroblogRss,
+    renderRss,
+    siteUrl,
+    authorUrl,
+    type MicroblogRssPost,
+    type RssPost,
+} from "./rss.ts";
 import { getTagMetadata, loadTagCatalog } from "./tags.ts";
 import { getMicroblogPosts } from "./microblog.ts";
 import type { ISODate, PostData, Slug } from "./types.ts";
@@ -309,17 +316,28 @@ export class SiteGenerator {
             templates.index(indexContext),
         );
 
-        // Build the microblog page.
+        // Build the microblog page and its RSS feed.
         const microblogPosts = await getMicroblogPosts();
+        // Each post's UUID is used directly as the RSS item GUID.
+        const microblogContext = microblogPosts.map(
+            (p): MicroblogRssPost & { post: string } => {
+                const html = this.marked.parse(p.post, { async: false });
+                return {
+                    date: p.date,
+                    html,
+                    post: html,
+                    id: p.uuid,
+                };
+            },
+        );
         await mkdir(join(outDir, "microblog"), { recursive: true });
         await writeFile(
             join(outDir, "microblog", "index.html"),
-            templates.microblog({
-                posts: microblogPosts.map((p) => ({
-                    date: p.date,
-                    post: this.marked.parse(p.post, { async: false }),
-                })),
-            }),
+            templates.microblog({ posts: microblogContext }),
+        );
+        await writeFile(
+            join(outDir, "microblog", "rss.xml"),
+            renderMicroblogRss(microblogContext),
         );
 
         // Build the RSS feed from the visible posts.

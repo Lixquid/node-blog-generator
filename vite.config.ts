@@ -88,20 +88,25 @@ function delayedFullReloadPlugin(): PluginOption {
 const projectRoot: string = import.meta.dirname;
 
 /**
- * The generated RSS feed is not referenced from any HTML entrypoint, so it
- * would not otherwise be copied into the production bundle. This plugin
- * emits it as a bundle asset instead.
+ * The generated RSS feeds are not referenced from any HTML entrypoint, so
+ * they would not otherwise be copied into the production bundle. This
+ * plugin emits them as bundle assets instead.
  */
 function rssFilePlugin(): PluginOption {
     return {
         name: "rss-file",
         apply: "build",
         generateBundle() {
-            this.emitFile({
-                type: "asset",
-                fileName: "rss.xml",
-                source: readFileSync(join(projectRoot, "out", "rss.xml"), "utf8"),
-            });
+            for (const fileName of ["rss.xml", "microblog/rss.xml"]) {
+                this.emitFile({
+                    type: "asset",
+                    fileName: fileName,
+                    source: readFileSync(
+                        join(projectRoot, "out", fileName),
+                        "utf8",
+                    ),
+                });
+            }
         },
     };
 }
