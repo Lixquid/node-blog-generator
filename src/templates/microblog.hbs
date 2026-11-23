@@ -4,6 +4,7 @@
         Arguments:
             posts: {
                 date: string (ISO 8601)
+                id: string (UUID of the post, used as the anchor id)
                 post: string (rendered HTML)
             }[] (in reverse chronological order)
     }}
@@ -38,7 +39,7 @@
             </header>
             <div class="microblog-list">
                 {{#each posts}}
-                <article class="microblog-post">
+                <article class="microblog-post" id="post-{{ id }}">
                     <div class="microblog-date">
                         <time class="relative-date" datetime="{{ date }}">{{ date }}</time>
                     </div>

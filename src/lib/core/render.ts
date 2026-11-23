@@ -70,6 +70,8 @@ export interface TagPageContext {
 export interface MicroblogPageContext {
     posts: {
         date: string;
+        /** The UUID of the post, used as the anchor id. */
+        id: string;
         /** The rendered HTML of the post. */
         post: string;
     }[];
