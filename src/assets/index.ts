@@ -88,6 +88,36 @@ document.addEventListener("DOMContentLoaded", () => {
         });
     }
 
+    // Microblog permalinks: on touch devices there is no hover, so tapping
+    // a post reveals its permalink link; tapping the link then follows it.
+    // Keep in sync with .microblog-permalink in src/assets/index.css.
+    for (const post of Array.from(
+        document.querySelectorAll(".microblog-post"),
+    )) {
+        if (!isHTMLElement(post)) continue;
+
+        post.addEventListener("click", (ev) => {
+            const link = post.querySelector(".microblog-permalink");
+            if (!(link instanceof HTMLElement)) return;
+            if (link.contains(ev.target as Node)) return;
+            post.classList.add("microblog-link-visible");
+        });
+    }
+
+    // Tapping anywhere outside a revealed permalink hides it again.
+    document.addEventListener("click", (ev) => {
+        for (const post of Array.from(
+            document.querySelectorAll(
+                ".microblog-post.microblog-link-visible",
+            ),
+        )) {
+            if (!isHTMLElement(post)) continue;
+            if (!post.contains(ev.target as Node)) {
+                post.classList.remove("microblog-link-visible");
+            }
+        }
+    });
+
     for (const btn of Array.from(
         document.querySelectorAll(".codeblock-copy"),
     )) {

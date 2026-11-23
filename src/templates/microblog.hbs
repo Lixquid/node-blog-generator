@@ -40,6 +40,8 @@
             <div class="microblog-list">
                 {{#each posts}}
                 <article class="microblog-post" id="post-{{ id }}">
+                    <a class="microblog-permalink" href="#post-{{ id }}"
+                        title="Permalink">#</a>
                     <div class="microblog-date">
                         <time class="relative-date" datetime="{{ date }}">{{ date }}</time>
                     </div>

@@ -413,6 +413,30 @@ footer {
     border-radius: 0.2em;
     padding: 1.5em 1em;
     margin: 0;
+    position: relative;
+
+    /* Hotlink button, revealed when hovering (or focusing into) the post,
+       or when a touch device user taps the post. Keep in sync with the
+       microblog link handler in src/assets/index.ts. */
+    & > .microblog-permalink {
+        position: absolute;
+        top: 0.75em;
+        right: 0.6em;
+        color: var(--color-secondary);
+        text-decoration: none;
+        font-family: "Red Hat Display", sans-serif;
+        font-weight: 900;
+        opacity: 0;
+        pointer-events: none;
+        transition: opacity 0.1s;
+    }
+
+    &:hover > .microblog-permalink,
+    &:focus-within > .microblog-permalink,
+    &.microblog-link-visible > .microblog-permalink {
+        opacity: 1;
+        pointer-events: auto;
+    }
 
     & > *:last-child {
         margin-bottom: 0;
