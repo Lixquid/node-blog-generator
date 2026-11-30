@@ -12,6 +12,7 @@
         "scripts": "node src/scripts.ts",
         "create": "node src/scripts.ts create",
         "microblog": "node src/scripts.ts microblog",
+        "validate-microblog": "node src/scripts.ts validate-microblog",
         "undraft": "node src/scripts.ts undraft",
         "build:post": "node src/index.ts build",
         "build:production": "node src/index.ts build --production",

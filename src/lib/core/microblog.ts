@@ -4,13 +4,26 @@ import { z } from "zod";
 import { microblogFilename } from "../paths.ts";
 import { iso8601DatetimeParser, type ISODate } from "./types.ts";
 
+/** The raw Markdown contents of a post: one or more strings. */
+export type MicroblogPostContent = string | string[];
+
 /** A single microblog post. */
 export interface MicroblogPost {
     date: ISODate;
     /** A UUID uniquely identifying the post. */
     uuid: string;
     /** The raw Markdown contents of the post. */
-    post: string;
+    post: MicroblogPostContent;
+}
+
+/**
+ * Returns the full Markdown source of a post. An array of strings is
+ * concatenated into a single string, with entries joined by newlines.
+ *
+ * @param post The raw post contents.
+ */
+export function microblogPostMarkdown(post: MicroblogPostContent): string {
+    return Array.isArray(post) ? post.join("\n") : post;
 }
 
 /**
@@ -22,14 +35,15 @@ export interface MicroblogPost {
 export const MicroblogPostParser = z.object({
     date: iso8601DatetimeParser,
     uuid: z.string(),
-    post: z.string(),
+    post: z.union([z.string(), z.array(z.string())]),
 });
 
 /**
  * Parses the contents of `microblog.yml`.
  *
  * The file is a YAML list of entries, each with a `date`, a `uuid`, and a
- * `post` string. Entries which do not match the schema cause an error, so
+ * `post` which is either a string or an array of strings. Entries which do
+ * not match the schema cause an error, so
  * that malformed posts fail loudly instead of being silently dropped.
  *
  * @param contents The raw contents of the `microblog.yml` file.
@@ -62,7 +76,9 @@ export function parseMicroblog(contents: string): MicroblogPost[] {
             uuid: result.data.uuid,
             // Folded block scalars (`>`) keep a single trailing newline
             // ("clip" chomping), which is not wanted in the rendered Markdown.
-            post: result.data.post.trimEnd(),
+            post: Array.isArray(result.data.post)
+                ? result.data.post.map((part) => part.trimEnd())
+                : result.data.post.trimEnd(),
         });
     }
 

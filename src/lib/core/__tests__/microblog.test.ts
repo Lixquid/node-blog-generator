@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { parseMicroblog } from "../microblog.ts";
+import { microblogPostMarkdown, parseMicroblog } from "../microblog.ts";
 
 test("parseMicroblog parses dates, uuids, and folded post bodies", () => {
     const posts = parseMicroblog(
@@ -37,6 +37,30 @@ test("parseMicroblog parses inline double-quoted posts with unicode escapes", ()
 
     assert.equal(posts.length, 1);
     assert.equal(posts[0].post, "A fuel indicator (\u26FD) post.");
+});
+
+test("parseMicroblog parses array posts and trims each entry", () => {
+    const posts = parseMicroblog(
+        [
+            "- date: 2026-12-01",
+            "  uuid: 5ff2b8ac-93b1-4a9e-8f4e-4e4b6f2f8ee1",
+            "  post:",
+            "    - >",
+            "      First entry, with",
+            "      folded lines.",
+            "    - Second entry.\n\n\n",
+        ].join("\n"),
+    );
+
+    assert.equal(posts.length, 1);
+    assert.deepEqual(posts[0].post, [
+        "First entry, with folded lines.",
+        "Second entry.",
+    ]);
+    assert.equal(
+        microblogPostMarkdown(posts[0].post),
+        "First entry, with folded lines.\nSecond entry.",
+    );
 });
 
 test("parseMicroblog throws on an invalid entry", () => {

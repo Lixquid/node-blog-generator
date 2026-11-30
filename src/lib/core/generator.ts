@@ -26,7 +26,7 @@ import {
     type RssPost,
 } from "./rss.ts";
 import { getTagMetadata, loadTagCatalog } from "./tags.ts";
-import { getMicroblogPosts } from "./microblog.ts";
+import { getMicroblogPosts, microblogPostMarkdown } from "./microblog.ts";
 import type { ISODate, PostData, Slug } from "./types.ts";
 
 import { assetsDir, blogDir, outDir } from "../paths.ts";
@@ -306,7 +306,10 @@ export class SiteGenerator {
         // Each post's UUID is used directly as the RSS item GUID.
         const microblogContext = microblogPosts.map(
             (p): MicroblogRssPost & { post: string } => {
-                const html = this.marked.parse(p.post, { async: false });
+                const html = this.marked.parse(
+                    microblogPostMarkdown(p.post),
+                    { async: false },
+                );
                 return {
                     date: p.date,
                     html,
