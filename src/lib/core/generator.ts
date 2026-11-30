@@ -346,7 +346,7 @@ export class SiteGenerator {
             renderRss(
                 visible.map((p): RssPost => ({
                     title: p.frontMatter.title,
-                    date: p.frontMatter.date as ISODate,
+                    date: p.frontMatter.date,
                     slug: p.slug,
                     description: p.frontMatter.description,
                 })),

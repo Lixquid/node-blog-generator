@@ -4,6 +4,19 @@ declare const ISODateGuard: unique symbol;
 /** A `string` that is a valid ISO-8601 date. */
 export type ISODate = string & { [ISODateGuard]: true };
 
+/** Parses a date-only ISO-8601 string (`2026-10-08`). */
+export const iso8601DateParser = z
+	.iso.date()
+	.refine((v): v is ISODate => true);
+
+/**
+ * Parses an ISO-8601 date string, either date-only (`2026-10-08`) or a full
+ * datetime with a UTC offset (`2026-10-08T01:32:02+01:00`).
+ */
+export const iso8601DatetimeParser = z
+	.union([z.iso.date(), z.iso.datetime({ offset: true })])
+	.refine((v): v is ISODate => true);
+
 declare const SlugGuard: unique symbol;
 /** A `string` that is a slug for a post. */
 export type Slug = string & { [SlugGuard]: true };
@@ -22,11 +35,8 @@ export type HTMLText = string & { [HTMLTextGuard]: true };
 
 export const FrontMatterParser = z.object({
 	title: z.string().refine((v) => v as Title),
-	date: z
-		.string()
-		.date()
-		.refine((v) => v as ISODate),
-	edited: z.string().date().optional(),
+	date: iso8601DateParser,
+	edited: iso8601DateParser.optional(),
 	description: z.string().optional(),
 	tags: z.array(z.string()),
 	hidden: z.boolean().default(false),

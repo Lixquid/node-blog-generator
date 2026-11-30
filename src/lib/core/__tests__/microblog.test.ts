@@ -5,7 +5,7 @@ import { parseMicroblog } from "../microblog.ts";
 test("parseMicroblog parses dates, uuids, and folded post bodies", () => {
     const posts = parseMicroblog(
         [
-            "- date: 2026-10-08",
+            "- date: \"2026-10-08T01:32:02+01:00\"",
             "  uuid: b1a5e595-0da1-4acd-acf9-e3d773db8db2",
             "  post: >",
             "      First post, continued",
@@ -18,7 +18,7 @@ test("parseMicroblog parses dates, uuids, and folded post bodies", () => {
     );
 
     assert.equal(posts.length, 2);
-    assert.equal(posts[0].date, "2026-10-08");
+    assert.equal(posts[0].date, "2026-10-08T01:32:02+01:00");
     assert.equal(posts[0].uuid, "b1a5e595-0da1-4acd-acf9-e3d773db8db2");
     assert.equal(posts[0].post, "First post, continued onto another line.");
     assert.equal(posts[1].date, "2026-10-17");

@@ -2,8 +2,8 @@ import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { parse as parseYaml } from "yaml";
 import { z } from "zod";
-import type { ISODate } from "./types.ts";
 import { fileInfo } from "../util.ts";
+import { iso8601DatetimeParser, type ISODate } from "./types.ts";
 
 const { __dirname } = fileInfo(import.meta.url);
 
@@ -27,9 +27,14 @@ export interface MicroblogPost {
     post: string;
 }
 
-/** Schema for a single microblog entry in `microblog.yml`. */
+/**
+ * Schema for a single microblog entry in `microblog.yml`.
+ *
+ * Dates may be date-only (`2026-10-08`) or full ISO-8601 datetimes with a
+ * UTC offset (`2026-10-08T01:32:02+01:00`).
+ */
 export const MicroblogPostParser = z.object({
-    date: z.string().date(),
+    date: iso8601DatetimeParser,
     uuid: z.string(),
     post: z.string(),
 });
@@ -48,9 +53,7 @@ export const MicroblogPostParser = z.object({
 export function parseMicroblog(contents: string): MicroblogPost[] {
     const entries: unknown = parseYaml(contents);
     if (!Array.isArray(entries)) {
-        throw new Error(
-            "microblog.yml must be a YAML list of post entries.",
-        );
+        throw new Error("microblog.yml must be a YAML list of post entries.");
     }
 
     const posts: MicroblogPost[] = [];
@@ -66,16 +69,14 @@ export function parseMicroblog(contents: string): MicroblogPost[] {
                     `Microblog post dated ${date} is missing a uuid.`,
                 );
             }
-            throw new Error(
-                `Invalid microblog entry: ${result.error.message}`,
-            );
+            throw new Error(`Invalid microblog entry: ${result.error.message}`);
         }
         posts.push({
-            date: result.data.date as ISODate,
+            date: result.data.date,
             uuid: result.data.uuid,
             // Folded block scalars (`>`) keep a single trailing newline
-        // ("clip" chomping), which is not wanted in the rendered Markdown.
-        post: result.data.post.trimEnd(),
+            // ("clip" chomping), which is not wanted in the rendered Markdown.
+            post: result.data.post.trimEnd(),
         });
     }
 
