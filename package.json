@@ -24,6 +24,7 @@
     "type": "module",
     "prettier": {
         "tabWidth": 4,
+        "proseWrap": "always",
         "overrides": [
             {
                 "files": "**/*.hbs",
