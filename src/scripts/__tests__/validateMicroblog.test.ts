@@ -35,10 +35,17 @@ test("findBadlySeparatedHashtags finds hashtags without leading whitespace", () 
     );
 });
 
-test("findBadlySeparatedHashtags finds hashtags with trailing punctuation", () => {
+test("findBadlySeparatedHashtags accepts hashtags terminated by , . or !", () => {
     assert.deepEqual(
-        findBadlySeparatedHashtags("A #hashtag, separated by whitespace"),
-        ["#hashtag"],
+        findBadlySeparatedHashtags("A #hashtag, a #hashtag. and a #hashtag!"),
+        [],
+    );
+});
+
+test("findBadlySeparatedHashtags finds hashtags with other trailing punctuation", () => {
+    assert.deepEqual(
+        findBadlySeparatedHashtags("A #hashtag; and a #hashtag?"),
+        ["#hashtag", "#hashtag"],
     );
 });
 

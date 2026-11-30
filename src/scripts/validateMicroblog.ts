@@ -5,8 +5,8 @@
  *   - `date` is a valid ISO-8601 date or datetime (warning if it is not a full
  *     datetime with a UTC offset, which is recommended).
  *   - `uuid` is a valid UUID (error if not).
- *   - Hashtags are separated by whitespace (warning if not, per the
- *     recommendation in `blog/README.md`).
+ *   - Hashtags are separated by whitespace or terminated by `,`, `.`, or `!`
+ *     (warning if not, per the recommendation in `blog/README.md`).
  *   - Each string entry of the post (posts may be a single string or an
  *     array of strings) is not longer than 280 characters of plaintext
  *     once Markdown syntax is stripped (warning if it is).
@@ -90,7 +90,8 @@ export function markdownToPlaintext(
 /**
  * Finds all hashtags which are not separated by whitespace, as recommended in
  * `blog/README.md`: a hashtag must have a space (or string boundary) before
- * and after it.
+ * and after it. As an exception, a hashtag may be terminated by `,`, `.`, or
+ * `!` instead of trailing whitespace.
  *
  * @param text The plaintext to check.
  * @returns The raw hashtags which are improperly separated.
@@ -103,7 +104,7 @@ export function findBadlySeparatedHashtags(text: string): string[] {
             ? text[match.index + match[0].length]
             : undefined;
         if ((before !== undefined && !/\s/.test(before)) ||
-            (after !== undefined && !/\s/.test(after))) {
+            (after !== undefined && !/[\s,.!]/.test(after))) {
             bad.push(match[0]);
         }
     }
