@@ -1,7 +1,9 @@
 /**
  * The `validate-microblog` script: checks the microblog for common problems.
  *
- * For every post in `microblog.yml`, this validates:
+ * Every post in `microblog.yml` is printed, prefixed by a colored check or
+ * cross, with its plaintext length (each fragment individually for fragmented
+ * posts). Any problems are printed underneath, indented and colored:
  *   - `date` is a valid ISO-8601 date or datetime (warning if it is not a full
  *     datetime with a UTC offset, which is recommended).
  *   - `uuid` is a valid UUID (error if not).
@@ -10,7 +12,12 @@
  *   - Each string entry of the post (posts may be a single string or an
  *     array of strings) is not longer than 280 characters of plaintext
  *     once Markdown syntax is stripped (warning if it is).
+ *
+ * A warning / error count is printed at the end; if there are any errors, the
+ * script exits with status code 1.
  */
+
+import process from "node:process";
 
 import { Marked, type Tokens } from "marked";
 import { z } from "zod";
@@ -28,6 +35,27 @@ const fullDatetimeParser = z.iso.datetime({ offset: true });
 const uuidParser = z.uuid();
 
 const marked = new Marked();
+
+const useColor = process.stdout.isTTY ?? false;
+
+/** Wraps text in an ANSI color escape sequence if color is enabled. */
+function color(code: number, text: string): string {
+    return useColor ? `\x1b[${code}m${text}\x1b[0m` : text;
+}
+
+const green = (text: string) => color(32, text);
+const yellow = (text: string) => color(33, text);
+const red = (text: string) => color(31, text);
+const grey = (text: string) => color(90, text);
+
+/** The severity of a validation problem. */
+type Severity = "warning" | "error";
+
+/** A single problem found while validating a post. */
+interface ValidationProblem {
+    severity: Severity;
+    message: string;
+}
 
 /**
  * Converts a single `marked` token into its plaintext contents, recursively
@@ -112,34 +140,30 @@ export function findBadlySeparatedHashtags(text: string): string[] {
 }
 
 /**
- * Validates a single microblog post, printing an error or warning for each
- * problem found.
+ * Validates a single microblog post, collecting one problem per issue found.
  *
  * @param post The post to validate.
- * @returns Whether any errors (not just warnings) were reported.
+ * @returns The problems found, in the order they were detected.
  */
-function validatePost(post: MicroblogPost): boolean {
-    let hasErrors = false;
-    const prefix = `  ${post.date}:`;
+function validatePost(post: MicroblogPost): ValidationProblem[] {
+    const problems: ValidationProblem[] = [];
+    const warn = (message: string) =>
+        problems.push({ severity: "warning", message });
+    const fail = (message: string) =>
+        problems.push({ severity: "error", message });
 
     if (!uuidParser.safeParse(post.uuid).success) {
-        console.error(`${prefix} ERROR: uuid is not a valid UUID: ${post.uuid}`);
-        hasErrors = true;
+        fail(`uuid is not a valid UUID: ${post.uuid}`);
     }
 
-    if (
-        fullDatetimeParser.safeParse(post.date).success
-    ) {
+    if (fullDatetimeParser.safeParse(post.date).success) {
         // A full ISO-8601 datetime with a UTC offset: as recommended.
     } else if (z.iso.date().safeParse(post.date).success) {
-        console.warn(
-            `${prefix} WARNING: date is date-only; a full datetime with a UTC offset is recommended.`,
+        warn(
+            "date is date-only; a full datetime with a UTC offset is recommended.",
         );
     } else {
-        console.error(
-            `${prefix} ERROR: date is not a valid ISO-8601 date or datetime.`,
-        );
-        hasErrors = true;
+        fail("date is not a valid ISO-8601 date or datetime.");
     }
 
     // Hashtags are only hashtags when visible: URLs contain `#` fragments, and
@@ -149,9 +173,7 @@ function validatePost(post: MicroblogPost): boolean {
         .replace(/https?:\/\/\S+/g, " ");
 
     for (const hashtag of findBadlySeparatedHashtags(hashtagText)) {
-        console.warn(
-            `${prefix} WARNING: hashtag ${hashtag} is not separated by whitespace.`,
-        );
+        warn(`hashtag ${hashtag} is not separated by whitespace.`);
     }
 
     // Validate the length of each individual string entry: posts may be a
@@ -164,24 +186,59 @@ function validatePost(post: MicroblogPost): boolean {
             const label = total > 1
                 ? `part ${index + 1}/${total} of the post is`
                 : "post is";
-            console.warn(
-                `${prefix} WARNING: ${label} ${plaintext.length} characters of plaintext, over the ${maxPostLength} character limit.`,
+            warn(
+                `${label} ${plaintext.length} characters of plaintext, over the ${maxPostLength} character limit.`,
             );
         }
     }
 
-    return hasErrors;
+    return problems;
+}
+
+/**
+ * Formats the length label for a post: a single `n/280` length for
+ * single-string posts, or one per fragment for fragmented posts, separated
+ * by grey interpuncts.
+ */
+function postLengthLabel(post: MicroblogPost): string {
+    const parts = Array.isArray(post.post) ? post.post : [post.post];
+    return parts
+        .map((part) => `${markdownToPlaintext(part).length}/${maxPostLength}`)
+        .join(grey(" · "));
 }
 
 export async function validateMicroblog(): Promise<void> {
     const posts = await getMicroblogPosts();
 
-    console.log(`Validating ${posts.length} microblog posts...`);
+    console.log(`Validating ${posts.length} microblog posts...\n`);
 
-    const hasErrors = posts.map(validatePost).some((value) => value);
+    let warningCount = 0;
+    let errorCount = 0;
 
-    if (hasErrors) {
-        throw new Error(`Microblog validation failed.`);
+    for (const post of posts) {
+        const problems = validatePost(post);
+        warningCount += problems.filter((p) => p.severity === "warning").length;
+        errorCount += problems.filter((p) => p.severity === "error").length;
+
+        const mark = problems.length === 0
+            ? green("✓")
+            : red("✗");
+        console.log(
+            `${mark} ${post.uuid.slice(0, 8)} ${grey(post.date.slice(0, 10))}: ${postLengthLabel(post)}`,
+        );
+
+        for (const problem of problems) {
+            const text = problem.severity === "error"
+                ? red(`ERROR: ${problem.message}`)
+                : yellow(`WARNING: ${problem.message}`);
+            console.log(`    ${text}`);
+        }
     }
-    console.log("Microblog validation succeeded.");
+
+    console.log(
+        `\n${posts.length} posts checked: ${warningCount} warning(s), ${errorCount} error(s).`,
+    );
+    if (errorCount > 0) {
+        process.exitCode = 1;
+    }
 }
