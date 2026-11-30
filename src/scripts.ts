@@ -4,14 +4,16 @@
  * Usage: node src/scripts.ts <script>
  *
  * Scripts:
- *   create   Interactively scaffold a new draft post.
- *   undraft  Interactively publish a draft post, dating it to today.
+ *   create    Interactively scaffold a new draft post.
+ *   microblog Append a new empty microblog post to `blog/microblog.yml`.
+ *   undraft   Interactively publish a draft post, dating it to today.
  */
 
 import process from "node:process";
 
 import { closeInput } from "./lib/scripts/prompts.ts";
 import { create } from "./scripts/create.ts";
+import { microblog } from "./scripts/microblog.ts";
 import { undraft } from "./scripts/undraft.ts";
 
 async function main(): Promise<void> {
@@ -19,11 +21,13 @@ async function main(): Promise<void> {
     switch (script) {
         case "create":
             return await create();
+        case "microblog":
+            return await microblog();
         case "undraft":
             return await undraft();
         default:
             console.error(
-                `Usage: node src/scripts.ts <script>\n\nScripts:\n  create   Create a new draft post.\n  undraft  Publish a draft post, dated today.`,
+                `Usage: node src/scripts.ts <script>\n\nScripts:\n  create     Create a new draft post.\n  microblog  Add an empty microblog post.\n  undraft    Publish a draft post, dated today.`,
             );
             process.exit(1);
     }

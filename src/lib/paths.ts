@@ -37,3 +37,6 @@ export const assetsDir = join(projectRoot, "src", "assets");
 
 /** The filename of the tag catalog. */
 export const tagsFilename = join(blogDir, "tags.json");
+
+/** The filename of the microblog source file. */
+export const microblogFilename = join(blogDir, "microblog.yml");

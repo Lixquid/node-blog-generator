@@ -1,22 +1,8 @@
 import { readFile } from "node:fs/promises";
-import { join } from "node:path";
 import { parse as parseYaml } from "yaml";
 import { z } from "zod";
-import { fileInfo } from "../util.ts";
+import { microblogFilename } from "../paths.ts";
 import { iso8601DatetimeParser, type ISODate } from "./types.ts";
-
-const { __dirname } = fileInfo(import.meta.url);
-
-/** The path of the microblog source file, inside the blog directory. */
-// src/lib/core -> src -> project root -> blog.
-const microblogPath = join(
-    __dirname,
-    "..",
-    "..",
-    "..",
-    "blog",
-    "microblog.yml",
-);
 
 /** A single microblog post. */
 export interface MicroblogPost {
@@ -87,7 +73,7 @@ export function parseMicroblog(contents: string): MicroblogPost[] {
  * Loads and parses all microblog posts, sorted newest first.
  */
 export async function getMicroblogPosts(): Promise<MicroblogPost[]> {
-    const contents = await readFile(microblogPath, "utf8");
+    const contents = await readFile(microblogFilename, "utf8");
     return parseMicroblog(contents).sort(
         (a, b) => new Date(b.date).getTime() - new Date(a.date).getTime(),
     );
