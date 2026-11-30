@@ -1,6 +1,7 @@
 import { join, resolve } from "node:path";
 import type { ViteDevServer } from "vite";
-import { SiteGenerator, outDir } from "./lib/core/generator.ts";
+import { SiteGenerator } from "./lib/core/generator.ts";
+import { outDir } from "./lib/paths.ts";
 import {
     createAlertBlockquotesTransformer,
     createCodeBlockTransformer,

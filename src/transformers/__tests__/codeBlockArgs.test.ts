@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { parseCodeBlockArgs } from "../util.ts";
+import { parseCodeBlockArgs } from "../codeBlockArgs.ts";
 
 test("parseCodeBlocksArgs", () => {
 	function t(str: string, expected: Record<string, string | boolean>) {

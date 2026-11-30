@@ -1,7 +1,8 @@
 import { existsSync, watch as watchFs } from "node:fs";
 import { readdir } from "node:fs/promises";
 import { join } from "node:path";
-import { type SiteGenerator, assetsDir, blogDir } from "./lib/core/generator.ts";
+import { type SiteGenerator } from "./lib/core/generator.ts";
+import { assetsDir, blogDir } from "./lib/paths.ts";
 import { fileInfo } from "./lib/util.ts";
 
 const { __dirname } = fileInfo(import.meta.url);

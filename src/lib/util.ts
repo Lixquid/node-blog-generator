@@ -1,6 +1,11 @@
+/**
+ * Generic utilities with no knowledge of the project. Anything that knows
+ * about the blog or the project layout belongs in `paths.ts`; anything that
+ * belongs to a specific feature belongs next to that feature.
+ */
+
 import { spawn, type SpawnSyncOptions } from "node:child_process";
-import { existsSync } from "node:fs";
-import { dirname, join } from "node:path";
+import { dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 
 /** Gets `__filename` and `__dirname` from an `import.meta.url` value. */
@@ -12,22 +17,6 @@ export function fileInfo(importMetaUrl: string): {
     const __dirname = dirname(__filename);
     return { __filename, __dirname };
 }
-
-/**
- * The root directory of the project: the closest ancestor of `src/lib` that
- * contains a `package.json` file.
- */
-export const projectRoot: string = (() => {
-    let dir = fileInfo(import.meta.url).__dirname;
-    while (!existsSync(join(dir, "package.json"))) {
-        const parent = dirname(dir);
-        if (parent === dir) {
-            throw new Error("Could not locate the project root directory.");
-        }
-        dir = parent;
-    }
-    return dir;
-})();
 
 /**
  * Executes a command as a child process, inheriting stdio.
@@ -58,4 +47,20 @@ export function run(
         });
         child.on("error", reject);
     });
+}
+
+/** Current date as an ISO-8601 string (YYYY-MM-DD). */
+export function todayDate(): string {
+    const now = new Date();
+    return now.toISOString().slice(0, 10);
+}
+
+/** Current date as a compact YYYYMMDD string, used in folder names. */
+export function todayDateParts(): string {
+    const now = new Date();
+    return [
+        String(now.getFullYear()).padStart(4, "0"),
+        String(now.getMonth() + 1).padStart(2, "0"),
+        String(now.getDate()).padStart(2, "0"),
+    ].join("");
 }

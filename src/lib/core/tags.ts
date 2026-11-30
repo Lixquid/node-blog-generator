@@ -1,7 +1,6 @@
 import { readFile } from "node:fs/promises";
-import { join } from "node:path";
 import { z } from "zod";
-import { projectRoot } from "../util.ts";
+import { tagsFilename } from "../paths.ts";
 
 const TagMetadataParser = z.object({
     /** The subsection the tag belongs to. */
@@ -17,9 +16,6 @@ export type TagMetadata = z.infer<typeof TagMetadataParser>;
 export type TagCatalog = Record<string, TagMetadata>;
 
 const TagCatalogParser = z.record(z.string(), TagMetadataParser);
-
-/** The filename of the tag catalog. */
-export const tagsFilename = join(projectRoot, "blog", "tags.json");
 
 /** Loads and validates `blog/tags.json`. */
 export async function loadTagCatalog(): Promise<TagCatalog> {

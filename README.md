@@ -10,23 +10,31 @@ locally-referenced assets (images, interactive TypeScript scripts, etc).
 
 ```
 src/
-├── index.ts                 # CLI entrypoint
+├── index.ts                 # CLI entrypoint (build / watch / serve)
 ├── commands.ts              # build / serve / watch command implementations
+├── scripts.ts               # CLI entrypoint for the post scripts
+├── scripts/                 # helper scripts for managing posts
+│   ├── create.ts            # interactively scaffold a new draft post
+│   ├── undraft.ts           # interactively publish a draft post
+│   ├── prompts.ts           # interactive prompt helpers
+│   └── posts.ts             # draft / post folder helpers
 ├── watcher.ts               # file watching + incremental rebuilds
 ├── transformers/            # modular markdown token transformers
 │   ├── createPostTransformer.ts   # the transformer composition helper
 │   ├── alertBlockquotes.ts        # blockquotes -> note/tip/warning blocks
 │   ├── codeBlock.ts               # code highlighting + codeblock options
+│   ├── codeBlockArgs.ts           # codeblock argument parsing
 │   └── __tests__/                 # unit tests for the transformers
 ├── lib/
-│   ├── core/
-│   │   ├── generator.ts     # the SiteGenerator: builds posts & index pages
-│   │   ├── parse.ts         # front matter parsing
-│   │   ├── render.ts        # handlebars template loading
-│   │   ├── rss.ts           # RSS 2.0 feed generation
-│   │   ├── types.ts         # shared types (front matter schema, post data)
-│   │   └── util.ts          # codeblock argument parsing
-│   └── util.ts              # misc utilities
+│   ├── paths.ts             # locations of the project's directories & files
+│   ├── util.ts              # generic utilities (no project knowledge)
+│   └── core/
+│       ├── generator.ts     # the SiteGenerator: builds posts & index pages
+│       ├── parse.ts         # front matter parsing
+│       ├── render.ts        # handlebars template loading
+│       ├── rss.ts           # RSS 2.0 feed generation
+│       ├── types.ts         # shared types (front matter schema, post data)
+│       └── ...              # microblog, tags, site facade, etc
 ├── templates/               # handlebars templates for pages
 └── assets/                  # site-wide static assets
 ```

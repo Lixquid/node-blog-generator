@@ -29,22 +29,7 @@ import { getTagMetadata, loadTagCatalog } from "./tags.ts";
 import { getMicroblogPosts } from "./microblog.ts";
 import type { ISODate, PostData, Slug } from "./types.ts";
 
-/** The directory containing all blog post folders. */
-export const blogDir = resolveProjectDir("blog");
-
-/** The directory that the site is built into. */
-export const outDir = resolveProjectDir("out");
-
-/** The directory of static site-wide assets. */
-export const assetsDir = resolveProjectDir("src", "assets");
-
-import { fileInfo } from "../util.ts";
-
-function resolveProjectDir(...parts: string[]): string {
-    const { __dirname } = fileInfo(import.meta.url);
-    // src/lib/core -> src -> project root
-    return join(__dirname, "..", "..", "..", ...parts);
-}
+import { assetsDir, blogDir, outDir } from "../paths.ts";
 
 /**
  * Builds a pre-serialized schema.org JSON-LD `Article` definition for a post.

@@ -1,6 +1,6 @@
 import hljs from "highlight.js";
 import type { Tokens } from "marked";
-import { parseCodeBlockArgs } from "../lib/core/util.ts";
+import { parseCodeBlockArgs } from "./codeBlockArgs.ts";
 import type { PostTransformer } from "./createPostTransformer.ts";
 
 /** Semantic types for code blocks, shown with an icon and a coloured border. */
