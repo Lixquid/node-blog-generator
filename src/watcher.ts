@@ -31,7 +31,10 @@ async function getCurrentSlugs(): Promise<Set<string>> {
  *   of posts (a post directory created, deleted, or renamed) trigger a
  *   full rebuild.
  */
-export async function watchCommand(generator: SiteGenerator): Promise<void> {
+export async function watchCommand(
+    generator: SiteGenerator,
+    onRebuild: () => void = () => {},
+): Promise<void> {
     // (The initial build and the dev server are started by the caller.)
     const templateDir = join(__dirname, "templates");
 
@@ -51,6 +54,7 @@ export async function watchCommand(generator: SiteGenerator): Promise<void> {
                     try {
                         await generator.buildAll();
                         console.log("Rebuild complete.");
+                        onRebuild();
                     } catch (err) {
                         console.error("Rebuild failed:", err);
                     }
@@ -61,6 +65,7 @@ export async function watchCommand(generator: SiteGenerator): Promise<void> {
                     try {
                         await generator.buildPosts(slugs);
                         console.log("Rebuild complete.");
+                        onRebuild();
                     } catch (err) {
                         console.error("Rebuild failed:", err);
                     }

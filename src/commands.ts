@@ -1,4 +1,4 @@
-import { join, resolve } from "node:path";
+import { join, resolve, sep } from "node:path";
 import type { ViteDevServer } from "vite";
 import { SiteGenerator } from "./lib/core/generator.ts";
 import { outDir } from "./lib/paths.ts";
@@ -43,8 +43,10 @@ let viteServer: ViteDevServer | undefined;
 /**
  * Serves the `out` directory over HTTP on port 8080, using Vite's dev
  * server. Does not build anything; run the `build` command first.
+ *
+ * @param ignoreGenerated Ignore generated files in Vite's watcher during dev.
  */
-export async function serveCommand(): Promise<void> {
+export async function serveCommand(ignoreGenerated = false): Promise<void> {
     const { createServer } = await import("vite");
     viteServer = await createServer({
         // Point at the real config file: Vite resolves `configFile` relative
@@ -53,7 +55,24 @@ export async function serveCommand(): Promise<void> {
             join(import.meta.dirname ?? ".", "..", "vite.config.ts"),
         ),
         root: outDir,
-        server: { port: 8080, host: true },
+        server: {
+            port: 8080,
+            host: true,
+            // During `dev`, the source watcher rebuilds `out` itself. Do not
+            // let Vite reload while those generated files are being written;
+            // the post-build callback below sends the single reload instead.
+            ...(ignoreGenerated
+                ? {
+                      watch: {
+                          ignored: [
+                              (file: string) =>
+                                  resolve(file) === outDir ||
+                                  resolve(file).startsWith(outDir + sep),
+                          ],
+                      },
+                  }
+                : {}),
+        },
         appType: "mpa",
         // The site is plain static HTML with no bare-module imports; skip
         // the esbuild dependency scanner entirely (it otherwise races the
@@ -77,8 +96,12 @@ export async function devCommand(): Promise<void> {
     // pages or the RSS feed).
     const generator = createGenerator(true);
     await generator.buildAll();
-    await serveCommand();
-    await watchCommand(generator);
+    await serveCommand(true);
+    await watchCommand(generator, () => {
+        // The source watcher owns reloads in dev. Send one unconditional
+        // reload after all generated files have been written.
+        viteServer?.ws.send({ type: "full-reload", path: "*" });
+    });
 
     // Wait forever, or until interrupted.
     return new Promise(() => {});
