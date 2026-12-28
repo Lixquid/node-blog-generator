@@ -45,6 +45,7 @@ export async function watchCommand(
     async function processPending(): Promise<void> {
         if (rebuilding) return;
         rebuilding = true;
+        let didRebuild = false;
         try {
             while (pendingFull || pendingSlugs.size > 0) {
                 if (pendingFull) {
@@ -54,7 +55,7 @@ export async function watchCommand(
                     try {
                         await generator.buildAll();
                         console.log("Rebuild complete.");
-                        onRebuild();
+                        didRebuild = true;
                     } catch (err) {
                         console.error("Rebuild failed:", err);
                     }
@@ -65,12 +66,16 @@ export async function watchCommand(
                     try {
                         await generator.buildPosts(slugs);
                         console.log("Rebuild complete.");
-                        onRebuild();
+                        didRebuild = true;
                     } catch (err) {
                         console.error("Rebuild failed:", err);
                     }
                 }
             }
+            // Wait until all queued rebuilds have written their assets before
+            // asking Vite to refresh the browser. This covers site and post
+            // JavaScript, images, stylesheets, and other copied assets alike.
+            if (didRebuild) onRebuild();
         } finally {
             rebuilding = false;
         }

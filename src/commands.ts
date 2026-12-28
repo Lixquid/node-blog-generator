@@ -98,6 +98,10 @@ export async function devCommand(): Promise<void> {
     await generator.buildAll();
     await serveCommand(true);
     await watchCommand(generator, () => {
+        // Generated files are ignored by Vite's watcher, so invalidate every
+        // transformed module (including site and post JS/CSS) explicitly.
+        // The reload then re-fetches HTML, images, fonts, and other assets.
+        viteServer?.moduleGraph.invalidateAll();
         // The source watcher owns reloads in dev. Send one unconditional
         // reload after all generated files have been written.
         viteServer?.ws.send({ type: "full-reload", path: "*" });
